@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>DesaRoute – Optimasi Rute Sampah</title>
+  <meta name="description" content="Sistem Optimasi Rute Pengangkutan Sampah Desa menggunakan Metode TSP"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="css/style.css"/>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+</head>
+<body class="login-body">
+
+<!-- LOGIN PAGE -->
+<div id="page-login" class="page active">
+  <div class="login-bg">
+    <div class="login-orb orb1"></div>
+    <div class="login-orb orb2"></div>
+    <div class="login-orb orb3"></div>
+    <div class="login-card">
+      <div class="login-logo">
+        <div class="logo-icon">🗺️</div>
+        <h1 class="login-title">DesaRoute</h1>
+        <p class="login-subtitle">SISTEM OPTIMASI RUTE SAMPAH TSP</p>
+      </div>
+      <div class="role-tabs">
+        <button class="role-tab active" id="tab-admin" onclick="switchRole('admin')">Admin</button>
+        <button class="role-tab" id="tab-petugas" onclick="switchRole('petugas')">Petugas</button>
+      </div>
+      <form class="login-form" onsubmit="doLogin(event)">
+        <div class="form-group">
+          <label>USERNAME ID</label>
+          <div class="input-wrap">
+            <span class="input-icon">👤</span>
+            <input type="text" id="login-user" placeholder="Masukkan ID Anda" required/>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>PASSWORD <a href="#" class="forgot-link">Lupa Password?</a></label>
+          <div class="input-wrap">
+            <span class="input-icon">🔒</span>
+            <input type="password" id="login-pass" placeholder="••••••••" required/>
+          </div>
+        </div>
+        <div id="login-error" class="login-error hidden">ID atau Password salah!</div>
+        <button type="submit" class="btn-signin">Masuk</button>
+      </form>
+      <p class="login-footer">Akses sistem terbatas. <a href="#">Minta Akses</a></p>
+      <p class="login-version">● SECURE ENVIRONMENT V.1.0</p>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="page-app" class="page hidden app-layout">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-logo">
+        <div class="s-logo-icon">🗺️</div>
+        <div>
+          <div class="s-logo-title">DesaRoute</div>
+          <div class="s-logo-sub">Manajemen Sampah</div>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn-optimize" onclick="showPage('route-map')">
+      <span class="nav-icon">📍</span> <span class="nav-text">Optimalkan Rute</span>
+    </button>
+
+    <nav class="sidebar-nav">
+      <a class="nav-item active" id="nav-dashboard" onclick="showPage('dashboard')">
+        <span class="nav-icon">📊</span> <span class="nav-text">Dashboard</span>
+      </a>
+      <a class="nav-item" id="nav-lokasi" onclick="showPage('lokasi')">
+        <span class="nav-icon">📌</span> <span class="nav-text">Lokasi TPS</span>
+      </a>
+      <a class="nav-item" id="nav-route-map" onclick="showPage('route-map')">
+        <span class="nav-icon">🗺️</span> <span class="nav-text">Peta Rute</span>
+      </a>
+      <a class="nav-item" id="nav-petugas" onclick="showPage('petugas')" id="nav-petugas-link">
+        <span class="nav-icon">👷</span> <span class="nav-text">Petugas</span>
+      </a>
+      <a class="nav-item" id="nav-performa" onclick="showPage('performa')">
+        <span class="nav-icon">📈</span> <span class="nav-text">Performa</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <a class="nav-item nav-support"><span class="nav-icon">❓</span> <span class="nav-text">Bantuan</span></a>
+      <a class="nav-item nav-signout" onclick="doLogout()"><span class="nav-icon">🚪</span> <span class="nav-text">Keluar</span></a>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="main-content">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+        <div style="position:relative">
+            <input type="text" class="search-bar" id="global-search" placeholder="Cari rute, lokasi, petugas..." oninput="handleSearch(this.value)"/>
+            <div id="search-results" class="dropdown hidden" style="width: 100%; top: 40px;"></div>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <div style="position:relative">
+            <button class="topbar-btn" id="notif-btn" onclick="toggleDropdown('notif-dropdown', event)">🔔 <span class="badge" id="notif-count">3</span></button>
+            <div id="notif-dropdown" class="dropdown hidden" style="right: 0; width: 280px; top: 40px;">
+               <div class="dropdown-header">Notifikasi</div>
+               <div id="notif-list">
+                   <!-- Notif items will be generated here -->
+               </div>
+            </div>
+        </div>
+        
+        <div style="position:relative">
+            <button class="topbar-btn" onclick="alert('Pengaturan Sistem\nVersi: 1.0\nRole: ' + currentRole)">⚙️</button>
+        </div>
+        
+        <div style="position:relative">
+            <div class="avatar" id="user-avatar" onclick="toggleDropdown('user-dropdown', event)">A</div>
+            <div id="user-dropdown" class="dropdown hidden" style="right: 0; top: 44px; width: 150px;">
+               <div class="dropdown-item" onclick="alert('Profil:\nNama: ' + (appState.currentUser ? appState.currentUser.nama : 'Unknown') + '\nRole: ' + (appState.currentUser ? appState.currentUser.role : ''))">Profil Saya</div>
+               <div class="dropdown-item text-danger" onclick="doLogout()">Keluar</div>
+            </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- PAGES -->
+    <div class="content-area">
+      <div id="section-dashboard" class="section active"></div>
+      <div id="section-lokasi" class="section hidden"></div>
+      <div id="section-route-map" class="section hidden"></div>
+      <div id="section-petugas" class="section hidden"></div>
+      <div id="section-performa" class="section hidden"></div>
+    </div>
+  </main>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="js/api.js?v=4"></script>
+<script src="js/data.js?v=4"></script>
+<script src="js/tsp.js?v=4"></script>
+<script src="js/dashboard.js?v=4"></script>
+<script src="js/lokasi.js?v=4"></script>
+<script src="js/routemap.js?v=6"></script>
+<script src="js/petugas.js?v=4"></script>
+<script src="js/performa.js?v=4"></script>
+<script src="js/app.js?v=4"></script>
+</body>
+</html>
